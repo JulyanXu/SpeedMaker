@@ -1,0 +1,4 @@
+interface:
+  display_name: "SpeedMaker · 3D 制作"
+  short_description: "按成片画质与网页交互要求选择和验证 Blender、three.js 或混合制作流程"
+  default_prompt: "用 $speedmaker 根据我的素材和目标设备制作 3D 作品，并验证交付物。"
