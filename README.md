@@ -1,44 +1,48 @@
 # SpeedMaker
 
-按交付需求选择 Blender、three.js 或混合流程的中文 3D 制作 Skill。做写实角色动画影片时，它从变形最明显的一帧开始检验绑定和画质。做网页时，它先看现有模型能否直接交互，需要拆件、烘焙或减面时才加入 Blender 资产准备。[阅读 Skill](speedmaker/SKILL.md)
+SpeedMaker 是给 Codex 用的中文 3D 制作技能。给它角色工程、装配草图或产品母版，它会按观众的使用方式选择工具。做角色动画，交付影片和可编辑工程。做培训或产品演示，交付能在浏览器里拆解零件、切换喷涂或播放开盖动作的网页。
 
-## 安装到 Codex
+![首版 three.js 装配样件。底盘固定，金色中盘向上移动，青色上盘移得更远。随后三盘回到装配位置。](docs/media/assembly.gif)
 
-在 macOS 或 Linux 终端运行以下命令。私有仓库需要使用有读取权限的 GitHub 账号。已经克隆过仓库时，从仓库根目录执行最后两行即可。
+**先玩一下**　[下载三件式装配 HTML](examples/assembly.html)（文件页右上角的 **Download raw file**），联网后双击打开。拖动可旋转视角，点「拆解」看三件的相对位置，再点「复位」。上图取自同一份网页，沿用了首版样件的几何和位移。
+
+## 安装并试用
+
+在装有 Codex 和 Git 的 macOS 或 Linux 上，用终端运行下面三行。
 
 ```sh
-git clone --branch main https://github.com/JulyanXu/SpeedMaker.git
-cd SpeedMaker
-mkdir -p "$HOME/.agents/skills/speedmaker"
-cp -R speedmaker/. "$HOME/.agents/skills/speedmaker/"
+git clone --depth 1 https://github.com/JulyanXu/SpeedMaker.git &&
+mkdir -p "$HOME/.agents/skills" &&
+cp -R SpeedMaker/speedmaker "$HOME/.agents/skills/"
 ```
 
-新开 Codex 会话，在技能列表中查找 `speedmaker`，或在请求开头输入 `$speedmaker`。制作影片需有可用的 Blender，观看网页的用户只需浏览器。要让 Codex 操作 Blender，按指南启用本机插件和 MCP 服务，再用临时样件验证读取。[Blender MCP 启用与只读验收](speedmaker/references/blender-mcp.md)
+在想保存作品的目录新开 Codex 会话，粘贴下面这句话。这个练习用基本体建模，无需自备模型或安装 Blender。
 
-## 调用示例
+```text
+$speedmaker 用 three.js 做一个培训用的三件式装配网页：底盘固定，中盘和上盘沿竖直方向拆开。让观众能拖动旋转、点击拆解和复位。完成后打开网页，连续拆解和复位三次，告诉我从哪个文件开始看。
+```
 
-尽量给出素材和最终使用场合。有明确的时长、画质、设备或性能上限时一并写入。
+## 按交付物选路线
 
-- `$speedmaker 先通过 Blender MCP 核对工程里的角色和骨架，再用工程副本制作写实抬手动画，交付 1080p、24 fps 的影片。`
-- `$speedmaker 根据尺寸草图做一个三件式装配，培训时用笔记本浏览器旋转查看，能拆解并一键复位。`
-- `$speedmaker 把高精度产品母版做成网页。保留近看的盖板细节，可切换盖板喷涂并播放开盖动作，先用一件样品跑通。`
+| 观众要做什么 | 制作路线与交付物 | 第一步怎么验 |
+| --- | --- | --- |
+| **看角色表演**，例如抬手时的肩肘特写 | **Blender** 绑定、打光、渲染，交付影片和可编辑工程 | 用变形最大的姿势渲染一帧，确认关节与画质后再渲染整段 |
+| **亲手拆装**，用于培训讲解或结构演示 | **three.js** 直接加载可用的网页模型，或用基本体搭建装配，交付交互网页 | 拆开一组零件，连续复位，检查零件能否准确回到起点 |
+| **近看产品、切换喷涂或播放开盖动作**，手里有待整理的高精度母版 | **Blender → GLB → three.js**，先准备实时模型，再交付模型和选件网页 | 先导出一个盖板，核对铰链转轴，确认换色只影响盖板 |
 
-## Blender MCP 连接实测
+## 看实际样件
 
-在 macOS 上新建 Codex CLI 0.174.0 的 app-server 会话，经过固定版本的 stdio 服务和 Blender 5.2.1 LTS 内的插件，读取了独立进程的出厂场景。测试端口为 `127.0.0.1:19876`，常用配置为 `127.0.0.1:9876`。
+| 样件 | 已验证的范围 |
+| --- | --- |
+| [单骨骼蒙皮短片 · MP4](examples/arm.mp4) | Cycles 渲染 8 帧，192 × 128、8 fps、1 秒。可逐帧查看姿态变化和首尾回位。 |
+| [三件式装配 · HTML](examples/assembly.html) | 首版在 Chrome 连续拆解、复位三轮，复位后的零件坐标和画布截图都与初始状态一致。 |
+| [铰链盖板 · GLB](examples/product.glb) | 4,520 字节，含 `Body → Hinge → Lid` 层级和 `OpenLid` 动作。首版在网页中验证了铰链转动和盖板单独换色。 |
 
-- `get_scene_info` 返回场景 `SpeedMaker_7a41b48b11a6` 和 3 个对象。其中 `Probe_7a41b48b11a6` 为网格，坐标 `[1.25, -2.5, 3.75]`，与读取前设置的样件标记一致。
-- `get_addon_status` 返回插件 1.6、实际及期望协议均为 5，遥测关闭。验收进程限制对外 IP 连接，仅通过本机调用工具，未发起模型对话。通过 MCP 制作或渲染正式角色仍需另行验收。
-- 用本机 Blender 偏好设置的副本启动另一个临时实例，插件自动监听默认端口 `9876`，新 Codex 会话读取到该实例的独有标记。在 `19876` 按指南复测也通过，故意提供错误对象名时验收脚本报告失败。
+样件覆盖了制作与交互流程。正式角色的写实效果、产品母版的细节保真度、装配尺寸和目标设备性能，需要用项目素材和设备另行验收。[查看实测环境、结果与范围](docs/validation.md)
 
-## 首版原生与网页样件
+## 深入使用与反馈
 
-首版在同一制作会话中显式读取已安装的 `$speedmaker`，分别运行三个临时样件。表中列出正式项目的目标和首版实际完成的检查。
-
-| 场景输入 | 选择依据 | 交付与验收 | 本机实测 |
-| --- | --- | --- | --- |
-| 写实角色抬手，1080p、24 fps，有骨架 | 验收对象是固定镜头成片，选择 Blender 原生绑定、灯光与渲染 | 可播放影片与可编辑工程。检查抬手时肩肘变形、特写材质及成片规格 | 用单骨骼蒙皮样件在 Cycles 渲染 8 帧并编码 MP4。回读为 192 × 128、8 fps、1 秒。中间姿势画面变化，起止帧像素一致 |
-| 三件式机械装配，尺寸草图，桌面浏览器拆解与复位 | 基本体足够表达结构，选择纯 three.js | 可浏览的装配网页。检查拆解方向、相对位置及多次复位 | Chrome 打开程序生成的三件装配，实际点击拆解和复位三轮。拆解后位置及画面变化，复位后坐标和画布截图与初始状态一致 |
-| 高精度产品母版，需网页近看、切换喷涂、播放开盖动作 | 母版需要制作实时展示资产，选择 Blender → GLB → three.js | 展示 GLB 与选件网页。对照母版复核轮廓、材质、铰链和切换性能 | Blender 导出 4,520 字节的盖板样件。Chrome 加载后找到 Body/Hinge/Lid 和 OpenLid。切色只影响盖板，恢复后画面一致。采样开盖动画时轴位置不变、旋转变化，刷新回到默认状态 |
-
-首版样件使用 Blender 5.2.1、three.js r180 和无头 Chrome 158（软件 WebGL）。两项网页测试均无控制台错误或失败请求。正式角色写实程度、高精度产品保真度、业务装配尺寸和目标设备性能仍待用实际素材及设备验收。
+- 想让 Codex 读取本机 Blender 工程，先用独立场景确认连对实例。[Blender MCP 配置与只读验收](speedmaker/references/blender-mcp.md)
+- 已有产品母版，准备做网页选件时，可按指南核对节点、转轴、材质和动画。[Blender 到 three.js 的 GLB 交接步骤](speedmaker/references/blender-to-web.md)
+- 想调整制作要求，可以查看技能如何选择路线、测试作品和整理交付文件。[完整技能说明](speedmaker/SKILL.md)
+- 遇到安装或制作问题，请附上使用的系统、Codex 或 Blender 版本、调用语句，以及预期和实际结果。[到 GitHub Issues 反馈](https://github.com/JulyanXu/SpeedMaker/issues)

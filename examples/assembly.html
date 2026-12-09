@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>三件式装配 · SpeedMaker</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #faf9f6; color: #132e35; font: 16px/1.5 system-ui, sans-serif }
+  main { width: min(100%, 860px); border: 1px solid #c9cebf; background: #f3f2e8 }
+  .stage { display: grid; grid-template-columns: 42% 58%; align-items: center; background-image: linear-gradient(#c7cdbd46 1px, transparent 1px), linear-gradient(90deg, #c7cdbd46 1px, transparent 1px); background-size: 26px 26px }
+  header { padding: 24px 0 24px 12%; z-index: 1 }
+  h1 { margin: 0 0 12px; font-size: clamp(30px, 4.7vw, 44px); letter-spacing: -.04em }
+  p { margin: 0 }
+  header p, ul { font-size: 20px }
+  ul { list-style: none; padding: 0; margin: 26px 0 0 }
+  li { display: flex; align-items: center; gap: 10px; margin-top: 4px }
+  li::before { content: ""; width: 15px; height: 7px; background: var(--color) }
+  canvas { display: block; width: 100%; height: 350px; touch-action: none }
+  footer { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 16px 5%; border-top: 1px solid #c9cebf; background: #faf9f6 }
+  button { padding: 8px 22px; border: 1px solid #1c454a; border-radius: 6px; color: #fff; background: #1c454a; font: inherit; cursor: pointer }
+  button + button { color: #1c454a; background: transparent }
+  small { color: #465c59 }
+  @media (max-width: 560px) {
+    .stage { grid-template-columns: 1fr }
+    header { padding: 20px 6% 0 }
+    ul { display: flex; gap: 14px; margin: 8px 0 0; font-size: 15px }
+    canvas { height: 295px }
+  }
+</style>
+<main>
+  <section class="stage" aria-label="三件式装配样件">
+    <header>
+      <h1>三件式装配</h1>
+      <p>沿同一轴线拆解，再回到原位。</p>
+      <ul>
+        <li style="--color:#516e73">上盘</li>
+        <li style="--color:#c69754">中盘</li>
+        <li style="--color:#31485c">底盘</li>
+      </ul>
+    </header>
+    <canvas aria-label="可拖动旋转的三件式装配模型"></canvas>
+  </section>
+  <footer>
+    <button id="explode" disabled>拆解</button>
+    <button id="reset" disabled>复位</button>
+    <small role="status">正在加载 three.js，请保持联网。</small>
+  </footer>
+</main>
+<script type="importmap">
+  {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}
+</script>
+<script type="module">
+  import * as THREE from 'three';
+  import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+  const canvas = document.querySelector('canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 40);
+  camera.position.set(2.95, 2.2, 3.75);
+  const orbit = new OrbitControls(camera, canvas);
+  orbit.target.set(0, 0.8, 0);
+  orbit.enablePan = false;
+  orbit.minDistance = 3.4;
+  orbit.maxDistance = 8;
+  orbit.update();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xa6a294, 1.85));
+  const key = new THREE.DirectionalLight(0xffffff, 2.3);
+  key.position.set(-2, 5, 3);
+  scene.add(key);
+
+  const heights = [0, 0.35, 0.58];
+  const colors = [0x31485c, 0xc69754, 0x516e73];
+  const parts = heights.map((height, index) => {
+    const radius = 1 - index * 0.2;
+    const part = new THREE.Mesh(
+      new THREE.CylinderGeometry(radius, radius, 0.18, 32),
+      new THREE.MeshStandardMaterial({ color: colors[index] })
+    );
+    part.position.y = height;
+    scene.add(part);
+    return part;
+  });
+
+  let position = 0;
+  let animation;
+  const draw = () => renderer.render(scene, camera);
+  function moveTo(target) {
+    cancelAnimationFrame(animation);
+    const start = position;
+    const begin = performance.now();
+    const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 800;
+    function step(time) {
+      const t = duration ? Math.min(1, (time - begin) / duration) : 1;
+      position = start + (target - start) * t * t * (3 - 2 * t);
+      parts.forEach((part, index) => {
+        part.position.y = heights[index] + position * index * 0.6;
+      });
+      draw();
+      if (t < 1) animation = requestAnimationFrame(step);
+    }
+    step(begin);
+  }
+
+  orbit.addEventListener('change', draw);
+  new ResizeObserver(() => {
+    camera.aspect = canvas.clientWidth / canvas.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+    draw();
+  }).observe(canvas);
+  for (const [id, target] of [['explode', 1], ['reset', 0]]) {
+    const button = document.getElementById(id);
+    button.onclick = () => moveTo(target);
+    button.disabled = false;
+  }
+  document.querySelector('[role=status]').textContent = '拖动模型可旋转视角。';
+</script>
+</html>
